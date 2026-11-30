@@ -106,6 +106,13 @@
       "when": 1796033344494,
       "tag": "0014_skip_signup_role_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796033948148,
+      "tag": "0015_enforce_employee_punch_rules",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { manualPunchOutcome } from '@/lib/pontoRules';
 
 interface ManualPunchDialogProps {
   open: boolean;
@@ -51,7 +52,14 @@ export function ManualPunchDialog({
     motivo: '',
   });
 
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const outcome = manualPunchOutcome(formData.data, today, isAdmin);
+
   const handleSubmit = async () => {
+    if (outcome === 'bloqueado') {
+      toast({ title: 'Erro', description: 'Não é possível registar dias futuros.', variant: 'destructive' });
+      return;
+    }
     if (!formData.data || !formData.horaEntrada || !formData.horaSaida) {
       toast({
         title: 'Erro',
@@ -79,7 +87,7 @@ export function ManualPunchDialog({
       const exitTimestamp = new Date(`${formData.data}T${formData.horaSaida}:00`);
 
       // For employees, set status as 'pendente'. For admins, set as 'aprovado'
-      const status = isAdmin ? 'aprovado' : 'pendente';
+      const status = outcome === 'direto' ? 'aprovado' : 'pendente';
       const manualFlag = true;
 
       // Insert entry record
@@ -109,8 +117,8 @@ export function ManualPunchDialog({
       if (exitError) throw exitError;
 
       toast({
-        title: isAdmin ? 'Picagem registada' : 'Pedido enviado',
-        description: isAdmin 
+        title: outcome === 'direto' ? 'Picagem registada' : 'Pedido enviado',
+        description: outcome === 'direto' 
           ? `Entrada às ${formData.horaEntrada} e saída às ${formData.horaSaida} registadas com sucesso.`
           : 'O seu pedido foi enviado para aprovação pelo administrador.',
       });
@@ -151,7 +159,7 @@ export function ManualPunchDialog({
           <DialogDescription>
             {isAdmin && userName
               ? `Adicionar registo de horas para ${userName}`
-              : 'O seu pedido será enviado para aprovação'}
+              : outcome === 'pedido' ? 'Dias anteriores são enviados como pedido para aprovação' : 'Registo do próprio dia, fica válido de imediato'}
           </DialogDescription>
         </DialogHeader>
 
@@ -168,6 +176,9 @@ export function ManualPunchDialog({
               max={format(new Date(), 'yyyy-MM-dd')}
               className="rounded-xl"
             />
+            {outcome === 'pedido' && (
+              <p className="text-sm text-muted-foreground">Será enviado como pedido para aprovação.</p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -238,7 +249,7 @@ export function ManualPunchDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!formData.data || !formData.horaEntrada || !formData.horaSaida || submitting}
+            disabled={!formData.data || !formData.horaEntrada || !formData.horaSaida || outcome === 'bloqueado' || submitting}
             className="rounded-xl"
           >
             {submitting ? (
@@ -249,7 +260,7 @@ export function ManualPunchDialog({
             ) : (
               <>
                 <Plus className="mr-2 h-4 w-4" />
-                Registar Horas
+                {outcome === 'pedido' ? 'Enviar pedido' : 'Registar Horas'}
               </>
             )}
           </Button>
