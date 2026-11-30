@@ -70,6 +70,23 @@ Deno.serve(async req => {
       }
     }
     switch (input.action) {
+      case 'listar_atividade': {
+        // Authenticated by AGENT_SECRET; the agent restricts this to the manager.
+        const p = input.params;
+        let q = db.from('admin_activity_logs')
+          .select('id,actor_nome,actor_tipo,acao,entidade,descricao,created_at')
+          .order('created_at', { ascending: false }).limit(p.limit);
+        const nome = p.actor_nome?.replace(/[%_]/g, '');
+        if (nome) q = q.ilike('actor_nome', `%${nome}%`);
+        if (p.actor_tipo) q = q.eq('actor_tipo', p.actor_tipo);
+        if (p.acao) q = q.eq('acao', p.acao);
+        if (p.entidade) q = q.eq('entidade', p.entidade);
+        if (p.date_from) q = q.gte('created_at', `${p.date_from}T00:00:00Z`);
+        if (p.date_to) q = q.lte('created_at', `${p.date_to}T23:59:59.999Z`);
+        const { data, error } = await q;
+        if (error) throw error;
+        return response({ data: data ?? [], count: data?.length ?? 0 });
+      }
       case 'minhas_baixas': {
         const { data, error } = await db.from('baixas_medicas')
           .select('id,data_inicio,data_fim,observacoes,status,created_at')
