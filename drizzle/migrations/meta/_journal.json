@@ -92,6 +92,20 @@
       "when": 1795891906866,
       "tag": "0012_restrict_admin_activity_function_access",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796033333474,
+      "tag": "0013_log_employee_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796033344494,
+      "tag": "0014_skip_signup_role_activity",
+      "breakpoints": true
     }
   ]
 }

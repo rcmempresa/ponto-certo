@@ -20,6 +20,7 @@ export type Database = {
           actor_email: string | null
           actor_id: string | null
           actor_nome: string
+          actor_tipo: string
           created_at: string
           descricao: string
           detalhes: Json
@@ -32,6 +33,7 @@ export type Database = {
           actor_email?: string | null
           actor_id?: string | null
           actor_nome?: string
+          actor_tipo?: string
           created_at?: string
           descricao: string
           detalhes?: Json
@@ -44,6 +46,7 @@ export type Database = {
           actor_email?: string | null
           actor_id?: string | null
           actor_nome?: string
+          actor_tipo?: string
           created_at?: string
           descricao?: string
           detalhes?: Json

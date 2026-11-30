@@ -22,9 +22,16 @@ export default function AdminAtividade() {
   const deferredSearch = useDeferredValue(search);
   const [action, setAction] = useState('todas');
   const [entity, setEntity] = useState('todas');
+  const [actorType, setActorType] = useState('todos');
+  const [actorId, setActorId] = useState('todos');
   const [page, setPage] = useState(1);
+  const [people, setPeople] = useState<{ id: string; nome: string; email: string }[]>([]);
 
-  useEffect(() => setPage(1), [deferredSearch, action, entity]);
+  useEffect(() => setPage(1), [deferredSearch, action, entity, actorType, actorId]);
+
+  useEffect(() => {
+    void supabase.from('profiles').select('id,nome,email').order('nome').then(({ data }) => setPeople(data ?? []));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +41,8 @@ export default function AdminAtividade() {
       let query = supabase.from('admin_activity_logs').select('*', { count: 'exact' }).order('created_at', { ascending: false });
       if (action !== 'todas') query = query.eq('acao', action);
       if (entity !== 'todas') query = query.eq('entidade', entity);
+      if (actorType !== 'todos') query = query.eq('actor_tipo', actorType);
+      if (actorId !== 'todos') query = query.eq('actor_id', actorId);
       const term = sanitizeActivitySearch(deferredSearch);
       if (term) query = query.or(`actor_nome.ilike.%${term}%,actor_email.ilike.%${term}%,descricao.ilike.%${term}%`);
       const from = (page - 1) * PAGE_SIZE;
@@ -50,10 +59,10 @@ export default function AdminAtividade() {
     };
     void load();
     return () => { active = false; };
-  }, [page, action, entity, deferredSearch]);
+  }, [page, action, entity, actorType, actorId, deferredSearch]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtersActive = Boolean(search || action !== 'todas' || entity !== 'todas');
+  const filtersActive = Boolean(search || action !== 'todas' || entity !== 'todas' || actorType !== 'todos' || actorId !== 'todos');
   const subtitle = useMemo(() => total === 1 ? '1 ação registada' : `${total} ações registadas`, [total]);
 
   return (
@@ -61,14 +70,14 @@ export default function AdminAtividade() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck className="h-4 w-4" />Área protegida · apenas administradores</div>
-          <h1 className="text-2xl font-semibold tracking-tight">Atividade do gerente</h1>
-          <p className="text-muted-foreground">Ações, alterações e exportações feitas no painel. {subtitle}.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Atividade</h1>
+          <p className="text-muted-foreground">Ações do gerente e dos funcionários. {subtitle}.</p>
         </div>
         <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="mr-2 h-4 w-4" />Atualizar</Button>
       </header>
 
       <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_190px_220px]">
+        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_200px_170px_200px]">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Pesquisar atividade" className="pl-9" placeholder="Pesquisar por pessoa ou ação…" value={search} onChange={event => setSearch(event.target.value)} />
@@ -85,6 +94,21 @@ export default function AdminAtividade() {
             <SelectContent>
               <SelectItem value="todas">Todas as áreas</SelectItem>
               {Object.entries(ACTIVITY_ENTITIES).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={actorType} onValueChange={setActorType}>
+            <SelectTrigger aria-label="Filtrar por quem"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              <SelectItem value="gerente">Gerente</SelectItem>
+              <SelectItem value="funcionario">Funcionários</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={actorId} onValueChange={setActorId}>
+            <SelectTrigger aria-label="Filtrar por pessoa"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todas as pessoas</SelectItem>
+              {people.map(person => <SelectItem key={person.id} value={person.id}>{person.nome || person.email}</SelectItem>)}
             </SelectContent>
           </Select>
         </CardContent>
@@ -120,6 +144,7 @@ export default function AdminAtividade() {
                         <time className="shrink-0 text-xs text-muted-foreground" dateTime={log.created_at}>{formatActivityDate(log.created_at)}</time>
                       </div>
                       <div className="flex flex-wrap gap-2">
+                        <Badge variant={log.actor_tipo === 'funcionario' ? 'default' : 'outline'}>{log.actor_tipo === 'funcionario' ? 'Funcionário' : 'Gerente'}</Badge>
                         <Badge variant="secondary">{activityActionLabel(log.acao)}</Badge>
                         <Badge variant="outline">{activityEntityLabel(log.entidade)}</Badge>
                       </div>
