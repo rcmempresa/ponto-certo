@@ -113,6 +113,13 @@
       "when": 1796033948148,
       "tag": "0015_enforce_employee_punch_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796136703051,
+      "tag": "0016_block_punches_on_approved_leave",
+      "breakpoints": true
     }
   ]
 }

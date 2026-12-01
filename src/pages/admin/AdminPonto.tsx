@@ -48,6 +48,8 @@ import {
 } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { isHoliday } from '@/lib/holidays';
+import { blockedDayReason, type BlockedDayReason } from '@/lib/pontoRules';
+import { fetchApprovedLeave } from '@/lib/approvedLeave';
 import { calculateWorkHours } from '@/lib/workHoursCalculator';
 
 interface Profile {
@@ -78,6 +80,7 @@ interface DaySummary {
   entries: PontoRecord[];
   isWeekend: boolean;
   isHoliday: boolean;
+  leave: BlockedDayReason;
 }
 
 // Separate component for delete button to avoid portal issues with AlertDialog in loops
@@ -188,9 +191,10 @@ export default function AdminPonto() {
       .lte('timestamp', monthEnd.toISOString())
       .order('timestamp', { ascending: true });
 
+    const leave = await fetchApprovedLeave(selectedUser, format(monthStart, 'yyyy-MM-dd'), format(monthEnd, 'yyyy-MM-dd'));
     if (data) {
       setPontoData(data);
-      calculateDaySummaries(data, monthStart, monthEnd);
+      calculateDaySummaries(data, monthStart, monthEnd, leave);
     }
   };
 
@@ -247,7 +251,7 @@ export default function AdminPonto() {
     setProcessingId(null);
   };
 
-  const calculateDaySummaries = (records: PontoRecord[], monthStart: Date, monthEnd: Date) => {
+  const calculateDaySummaries = (records: PontoRecord[], monthStart: Date, monthEnd: Date, leave: Awaited<ReturnType<typeof fetchApprovedLeave>>) => {
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
     const now = new Date();
 
@@ -264,6 +268,7 @@ export default function AdminPonto() {
         entries: dayRecords,
         isWeekend: isWeekend(day),
         isHoliday: isHoliday(day),
+        leave: blockedDayReason(format(day, 'yyyy-MM-dd'), leave.ferias, leave.baixas),
       };
     });
 
@@ -564,6 +569,12 @@ export default function AdminPonto() {
                                 Feriado
                               </Badge>
                             )}
+                            {day.leave === 'ferias' && (
+                              <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/30">Férias</Badge>
+                            )}
+                            {day.leave === 'baixa' && (
+                              <Badge variant="outline" className="text-xs bg-warning/15 text-warning-foreground border-warning/40">Baixa</Badge>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -642,14 +653,14 @@ export default function AdminPonto() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          <Button
+                          {!day.leave && <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleAddPunch(day.date)}
                             className="h-8 px-2 text-muted-foreground hover:text-primary"
                           >
                             <Plus className="h-4 w-4" />
-                          </Button>
+                          </Button>}
                         </TableCell>
                       </TableRow>
                     );

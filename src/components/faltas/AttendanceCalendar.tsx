@@ -34,6 +34,8 @@ import {
 import { pt } from 'date-fns/locale';
 import { isHoliday, getHolidayName } from '@/lib/holidays';
 import { ManualPunchDialog } from '@/components/ponto/ManualPunchDialog';
+import { blockedDayReason, type BlockedDayReason } from '@/lib/pontoRules';
+import { fetchApprovedLeave } from '@/lib/approvedLeave';
 import { calculateWorkHours, hasIncompleteEntry } from '@/lib/workHoursCalculator';
 
 const MINIMUM_HOURS = 8;
@@ -54,6 +56,7 @@ interface DayStatus {
   hasNoRecords: boolean;
   hasPendingPonto: boolean;
   hasIncompleteEntry: boolean;
+  leave: BlockedDayReason;
 }
 
 interface AttendanceCalendarProps {
@@ -96,6 +99,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
       .gte('data', format(monthStart, 'yyyy-MM-dd'))
       .lte('data', format(monthEnd, 'yyyy-MM-dd'));
 
+    const leave = await fetchApprovedLeave(user.id, format(monthStart, 'yyyy-MM-dd'), format(monthEnd, 'yyyy-MM-dd'));
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
     const today = new Date();
 
@@ -122,6 +126,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
         (f: any) => f.data === format(day, 'yyyy-MM-dd')
       );
 
+      const leaveReason = blockedDayReason(format(day, 'yyyy-MM-dd'), leave.ferias, leave.baixas);
       const hasApprovedRecords = approvedRecords.length > 0;
       const isComplete = hoursWorked >= MINIMUM_HOURS;
       
@@ -142,7 +147,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
         date: day,
         hoursWorked,
         isComplete: isComplete && !isWeekendDay && !isHolidayDay,
-        isIncomplete: isIncomplete && !falta,
+        isIncomplete: isIncomplete && !falta && !leaveReason,
         hasFalta: !!falta,
         faltaStatus: falta?.status,
         faltaMotivo: falta?.motivo,
@@ -151,9 +156,10 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
         isWeekend: isWeekendDay,
         isFuture: isFutureDay,
         isToday: isTodayDay,
-        hasNoRecords: !hasApprovedRecords && !hasPendingPonto && !isWeekendDay && !isHolidayDay && !isFutureDay && !isTodayDay,
+        hasNoRecords: !leaveReason && !hasApprovedRecords && !hasPendingPonto && !isWeekendDay && !isHolidayDay && !isFutureDay && !isTodayDay,
         hasPendingPonto,
         hasIncompleteEntry: incompleteEntry && !isTodayDay, // Only flag past days with incomplete entries
+        leave: leaveReason,
       };
     });
 
@@ -163,6 +169,8 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
 
   const getDayClass = (status: DayStatus) => {
     if (status.isWeekend || status.isHoliday) return 'bg-muted/50 text-muted-foreground';
+    if (status.leave === 'ferias') return 'bg-primary/10 text-primary border-primary/30';
+    if (status.leave === 'baixa') return 'bg-warning/15 text-warning-foreground border-warning/40';
     if (status.isFuture) return 'bg-transparent text-muted-foreground/50';
     if (status.hasPendingPonto) return 'bg-primary/20 text-primary border-primary/50';
     if (status.hasFalta) {
@@ -191,6 +199,8 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
   const getTooltipContent = (status: DayStatus) => {
     if (status.isHoliday) return `Feriado: ${status.holidayName}`;
     if (status.isWeekend) return 'Fim de semana';
+    if (status.leave === 'ferias') return 'Férias aprovadas';
+    if (status.leave === 'baixa') return 'Baixa médica aprovada';
     if (status.isFuture) return 'Dia futuro';
     if (status.hasPendingPonto) return 'Registo de horas pendente de aprovação';
     if (status.hasFalta) {
@@ -310,6 +320,8 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary/20 border border-primary/50" /><span>Ponto pendente</span></div>
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-warning/20 border border-warning/50" /><span>Falta pendente</span></div>
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-muted/50" /><span>Feriado/Fim-de-semana</span></div>
+              <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary/10 border border-primary/30" /><span>Férias</span></div>
+              <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-warning/15 border border-warning/40" /><span>Baixa médica</span></div>
             </div>
           </>
         )}

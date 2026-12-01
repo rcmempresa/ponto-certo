@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Clock, Plus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-import { manualPunchOutcome } from '@/lib/pontoRules';
+import { manualPunchOutcome, blockedDayReason, blockedDayMessage, type LeavePeriod } from '@/lib/pontoRules';
+import { fetchApprovedLeave } from '@/lib/approvedLeave';
 
 interface ManualPunchDialogProps {
   open: boolean;
@@ -54,10 +55,22 @@ export function ManualPunchDialog({
 
   const today = format(new Date(), 'yyyy-MM-dd');
   const outcome = manualPunchOutcome(formData.data, today, isAdmin);
+  const [leave, setLeave] = useState<{ ferias: LeavePeriod[]; baixas: LeavePeriod[] }>({ ferias: [], baixas: [] });
+  useEffect(() => {
+    if (!open || !userId || !formData.data) return;
+    let active = true;
+    fetchApprovedLeave(userId, formData.data, formData.data).then((r) => { if (active) setLeave(r); });
+    return () => { active = false; };
+  }, [open, userId, formData.data]);
+  const blocked = blockedDayReason(formData.data, leave.ferias, leave.baixas);
 
   const handleSubmit = async () => {
     if (outcome === 'bloqueado') {
       toast({ title: 'Erro', description: 'Não é possível registar dias futuros.', variant: 'destructive' });
+      return;
+    }
+    if (blocked) {
+      toast({ title: 'Dia bloqueado', description: blockedDayMessage[blocked], variant: 'destructive' });
       return;
     }
     if (!formData.data || !formData.horaEntrada || !formData.horaSaida) {
@@ -176,7 +189,10 @@ export function ManualPunchDialog({
               max={format(new Date(), 'yyyy-MM-dd')}
               className="rounded-xl"
             />
-            {outcome === 'pedido' && (
+            {blocked && (
+              <p className="text-sm font-medium text-destructive">{blockedDayMessage[blocked]}</p>
+            )}
+            {!blocked && outcome === 'pedido' && (
               <p className="text-sm text-muted-foreground">Será enviado como pedido para aprovação.</p>
             )}
           </div>
@@ -249,7 +265,7 @@ export function ManualPunchDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!formData.data || !formData.horaEntrada || !formData.horaSaida || outcome === 'bloqueado' || submitting}
+            disabled={!formData.data || !formData.horaEntrada || !formData.horaSaida || outcome === 'bloqueado' || !!blocked || submitting}
             className="rounded-xl"
           >
             {submitting ? (
