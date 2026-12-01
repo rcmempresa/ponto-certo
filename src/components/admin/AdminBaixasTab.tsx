@@ -7,6 +7,8 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { notifyDecision } from '@/lib/notifyDecision';
+
 import { useToast } from '@/hooks/use-toast';
 import { baixaDays } from '@/lib/baixaRules';
 
@@ -40,7 +42,7 @@ export function AdminBaixasTab({ onPendingChange }: { onPendingChange?: (n: numb
   const decide = async (id: string, status: 'aprovado' | 'rejeitado') => {
     const { error } = await supabase.from('baixas_medicas').update({ status }).eq('id', id);
     if (error) toast({ title: 'Erro', description: 'Não foi possível atualizar.', variant: 'destructive' });
-    else { toast({ title: status === 'aprovado' ? 'Baixa aprovada' : 'Baixa rejeitada' }); load(); }
+    else { notifyDecision('baixa', id); toast({ title: status === 'aprovado' ? 'Baixa aprovada' : 'Baixa rejeitada' }); load(); }
   };
 
   const remove = async (id: string) => {

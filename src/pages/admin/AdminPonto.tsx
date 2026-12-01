@@ -33,6 +33,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { notifyDecision } from '@/lib/notifyDecision';
+
 import { useToast } from '@/hooks/use-toast';
 import { ManualPunchDialog } from '@/components/ponto/ManualPunchDialog';
 import { EditPontoDialog } from '@/components/ponto/EditPontoDialog';
@@ -236,6 +238,7 @@ export default function AdminPonto() {
         variant: 'destructive',
       });
     } else {
+      notifyDecision('ponto', id);
       toast({
         title: action === 'aprovado' ? 'Ponto aprovado' : 'Ponto rejeitado',
         description: action === 'aprovado' 

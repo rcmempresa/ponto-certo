@@ -1,3 +1,4 @@
+import { sendDecisionEmail } from '../_shared/request-decision.ts';
 import { notifyPontoWebhook } from '../_shared/ponto-webhook.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -118,6 +119,7 @@ Deno.serve(async req => {
         if (!data) return response({ error: 'Baixa pendente não encontrada' }, 404);
         const { data: profile, error: profileError } = await db.from('profiles').select('nome').eq('id', data.user_id).maybeSingle();
         if (profileError) throw profileError;
+        await sendDecisionEmail(db, 'baixa', data.id, input.params.motivo);
         return response({ data: { id: data.id, status: data.status, name: profile?.nome ?? '' } });
       }
       case 'registar_ponto': {
@@ -168,6 +170,8 @@ Deno.serve(async req => {
         const { tipo, id, status, motivo } = input.params;
         const { data, error } = await db.rpc('agent_decide_request', { p_tipo: tipo, p_id: id, p_status: status, p_motivo: motivo ?? null });
         if (error) throw error;
+        const decisionTipo = ({ ferias: 'ferias', faltas: 'falta', horas_extra: 'horas_extra', folgas_trabalhadas: 'folga' } as const)[tipo];
+        await sendDecisionEmail(db, decisionTipo, id, motivo);
         return response({ data });
       }
       case 'listar_tarefas': {

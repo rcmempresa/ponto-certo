@@ -27,6 +27,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { notifyDecision } from '@/lib/notifyDecision';
+
 import { HeartPulse } from 'lucide-react';
 import { AdminBaixasTab } from '@/components/admin/AdminBaixasTab';
 import { useToast } from '@/hooks/use-toast';
@@ -238,6 +240,7 @@ export default function AdminAprovacoes() {
     if (error) {
       toast({ title: 'Erro', description: 'Não foi possível processar.', variant: 'destructive' });
     } else {
+      notifyDecision('folga', id);
       toast({
         title: action === 'aprovado' ? 'Folga trabalhada aprovada' : 'Folga trabalhada rejeitada',
         description: 'O colaborador será notificado.',
@@ -281,6 +284,7 @@ export default function AdminAprovacoes() {
       setProcessingId(null);
       return;
     }
+    notifyDecision('ferias', id);
 
     if (action === 'aprovado') {
       const businessDays = countBusinessDays(
@@ -332,6 +336,7 @@ export default function AdminAprovacoes() {
         variant: 'destructive',
       });
     } else {
+      notifyDecision('falta', id);
       toast({
         title: action === 'aprovado' ? 'Falta aprovada' : 'Falta rejeitada',
         description: 'O colaborador será notificado.',
@@ -357,6 +362,7 @@ export default function AdminAprovacoes() {
         variant: 'destructive',
       });
     } else {
+      notifyDecision('ponto', id);
       toast({
         title: action === 'aprovado' ? 'Ponto aprovado' : 'Ponto rejeitado',
         description: 'O colaborador será notificado.',

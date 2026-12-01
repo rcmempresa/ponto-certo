@@ -42,6 +42,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { notifyDecision } from '@/lib/notifyDecision';
+
 import { useToast } from '@/hooks/use-toast';
 import { OvertimeDialog } from '@/components/horas-extra/OvertimeDialog';
 import { formatOvertimeMinutes, calculateOvertimeMinutes, getOvertimeType } from '@/lib/overtimeCalculator';
@@ -189,6 +191,7 @@ export default function AdminHorasExtra() {
         variant: 'destructive',
       });
     } else {
+      notifyDecision('horas_extra', id);
       toast({
         title: action === 'aprovado' ? 'Horas extra aprovadas' : 'Horas extra rejeitadas',
         description: action === 'aprovado'

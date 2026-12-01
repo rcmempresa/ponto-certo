@@ -20,11 +20,13 @@ export interface TemplateEntry {
 import { template as taskEvent } from './task-event.tsx'
 import { template as documentExpiry } from './document-expiry.tsx'
 import { template as requestSubmitted } from './request-submitted.tsx'
+import { template as requestDecision } from './request-decision.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'task-event': taskEvent,
   'document-expiry': documentExpiry,
   'request-submitted': requestSubmitted,
+  'request-decision': requestDecision,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,
 }
