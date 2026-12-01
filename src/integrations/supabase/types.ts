@@ -23,11 +23,12 @@ export type Database = {
           actor_tipo: string
           created_at: string
           descricao: string
-          detalhes: Json
+          detalhes: NonNullable<Json>
           entidade: string
           id: string
           registo_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           actor_email?: string | null
@@ -36,7 +37,7 @@ export type Database = {
           actor_tipo?: string
           created_at?: string
           descricao: string
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           entidade: string
           id?: string
           registo_id?: string | null
@@ -49,7 +50,7 @@ export type Database = {
           actor_tipo?: string
           created_at?: string
           descricao?: string
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           entidade?: string
           id?: string
           registo_id?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comprovativo_url?: string | null
           created_at?: string
@@ -98,6 +100,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -117,6 +120,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           documento_id: string
@@ -146,6 +150,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           created_at?: string
@@ -174,6 +179,7 @@ export type Database = {
           validade: string | null
           visibilidade_geral: boolean
         }
+        ComputedFields: never
         Insert: {
           aviso_dias?: number
           aviso_enviado_em?: string | null
@@ -224,6 +230,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comprovativo_url?: string | null
           created_at?: string
@@ -265,6 +272,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_fim: string
@@ -304,6 +312,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data: string
@@ -344,6 +353,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data: string
@@ -384,6 +394,7 @@ export type Database = {
           titulo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -419,6 +430,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["ponto_tipo"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           localizacao?: string | null
@@ -451,6 +463,7 @@ export type Database = {
           saldo_ferias: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cargo?: string | null
           created_at?: string
@@ -486,6 +499,7 @@ export type Database = {
           responsavel_id: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           concluida_em?: string | null
           concluida_por?: string | null
@@ -545,6 +559,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
