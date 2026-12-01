@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const { data: auth, error } = await db.auth.getUser(token)
   if (error || !auth.user) return json({ error: 'Unauthorized' }, 401)
-  const { data: isAdmin } = await db.rpc('is_admin', { _user_id: auth.user.id })
+  const { data: isAdmin } = await db.rpc('is_manager', { _user_id: auth.user.id })
   if (!isAdmin) return json({ error: 'Forbidden' }, 403)
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)

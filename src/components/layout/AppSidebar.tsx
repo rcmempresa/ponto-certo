@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BellRing, Clock, Calendar, FileText, FolderOpen, Users, CheckSquare, BarChart3, LogOut, ArrowLeftRight, Timer, ClipboardList, CalendarCheck, HeartPulse, History } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
+import { canOpenAdminPage } from '@/lib/areas';
 import {
   Sidebar,
   SidebarContent,
@@ -45,7 +46,10 @@ const adminMenuItems = [
 ];
 
 export function AppSidebar() {
-  const { profile, isAdmin, signOut } = useAuth();
+  const { profile, isAdmin: isRealAdmin, areas, signOut } = useAuth();
+  // Delegated managers get the admin menu, filtered to their areas.
+  const isAdmin = isRealAdmin || areas.length > 0;
+  const visibleAdminItems = adminMenuItems.filter((item) => canOpenAdminPage(item.url, isRealAdmin, areas));
   const [viewMode, setViewMode] = useState<'admin' | 'colaborador'>('colaborador');
 
   const getInitials = (name: string) => {
@@ -134,7 +138,7 @@ export function AppSidebar() {
             <SidebarGroupLabel className="text-sidebar-foreground/50">Administração</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {adminMenuItems.map((item) => (
+                {visibleAdminItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild>
                       <NavLink 
@@ -167,7 +171,7 @@ export function AppSidebar() {
               {profile?.nome || 'Utilizador'}
             </p>
             <p className="text-xs text-sidebar-foreground/60 truncate">
-              {isAdmin ? (viewMode === 'admin' ? 'Administrador' : 'Colaborador') : (profile?.cargo || 'Colaborador')}
+              {isAdmin ? (viewMode === 'admin' ? (isRealAdmin ? 'Administrador' : 'Gestão') : 'Colaborador') : (profile?.cargo || 'Colaborador')}
             </p>
           </div>
           <Button 

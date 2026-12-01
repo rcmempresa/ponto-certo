@@ -18,8 +18,8 @@ import { REMINDER_DAYS, reminderDate, madeiraToday } from '../../../supabase/fun
 import type { Tables } from '@/integrations/supabase/types';
 const ptDate = (iso: string) => iso.split('-').reverse().join('/');
 export default function AdminTarefas() {
- const { user, isAdmin } = useAuth();
- const manager = isTaskManager(user?.email, isAdmin);
+ const { user, isAdmin, areas } = useAuth();
+ const manager = isTaskManager(user?.email, isAdmin, areas.includes('tarefas'));
  const [employees,setEmployees] = useState<{id:string;nome:string;email:string}[]>([]);
  const [assignee,setAssignee] = useState('');
  const [tasks,setTasks] = useState<Tables<'tarefas'>[]>([]);

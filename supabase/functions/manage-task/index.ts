@@ -23,7 +23,8 @@ Deno.serve(async req => {
  if(authError || !auth.user) return reply({error:'Sessão inválida'},401);
  const {data:role,error:roleError}=await client.from('user_roles').select('role').eq('user_id',auth.user.id).eq('role','admin').maybeSingle();
  if(roleError) return reply({error:'Não foi possível confirmar permissões'},500);
- const manager=isTaskManager(auth.user.email, Boolean(role));
+ const {data:taskArea}=await client.from('user_area_permissions').select('id').eq('user_id',auth.user.id).eq('area','tarefas').maybeSingle();
+ const manager=isTaskManager(auth.user.email, Boolean(role), Boolean(taskArea));
  const audit=async(acao:'criou'|'concluiu'|'eliminou',descricao:string,registoId:string)=>{
   try {
    await client.rpc('registar_atividade_admin',{p_acao:acao,p_entidade:'tarefas',p_descricao:descricao,p_registo_id:registoId,p_actor_id:auth.user.id});

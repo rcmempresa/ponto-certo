@@ -120,6 +120,13 @@
       "when": 1796136703051,
       "tag": "0016_block_punches_on_approved_leave",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796137741136,
+      "tag": "0017_delegated_area_permissions",
+      "breakpoints": true
     }
   ]
 }

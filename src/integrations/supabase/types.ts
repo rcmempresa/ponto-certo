@@ -552,6 +552,36 @@ export type Database = {
           },
         ]
       }
+      user_area_permissions: {
+        Row: {
+          area: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_area_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -596,7 +626,9 @@ export type Database = {
         }
         Returns: Json
       }
+      has_area: { Args: { _area: string; _user_id: string }; Returns: boolean }
       is_admin: { Args: { _user_id?: string }; Returns: boolean }
+      is_manager: { Args: { _user_id: string }; Returns: boolean }
       registar_atividade_admin: {
         Args: {
           p_acao: string

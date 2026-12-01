@@ -7,6 +7,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   isAdmin: boolean;
+  areas: string[];
   profile: Profile | null;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [areas, setAreas] = useState<string[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
@@ -86,6 +88,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle();
 
       setIsAdmin(roleData?.role === 'admin');
+
+      const { data: areaData } = await supabase.from('user_area_permissions').select('area').eq('user_id', userId);
+      setAreas((areaData ?? []).map((a) => a.area));
     } catch (error) {
       console.error('Error fetching user data:', error);
     } finally {
@@ -105,10 +110,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
     setProfile(null);
     setIsAdmin(false);
+    setAreas([]);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, profile, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, areas, profile, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

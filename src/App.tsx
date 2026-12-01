@@ -60,11 +60,11 @@ const App = () => (
               <Route path="/documentos" element={<Documentos />} />
               
               {/* Admin Routes */}
-              <Route path="/admin/tarefas" element={<ProtectedRoute requireAdmin><AdminTarefas /></ProtectedRoute>} />
+              <Route path="/admin/tarefas" element={<ProtectedRoute requireAdmin adminPage="/admin/tarefas"><AdminTarefas /></ProtectedRoute>} />
               <Route
                 path="/admin"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin">
                     <AdminDashboard />
                   </ProtectedRoute>
                 }
@@ -96,7 +96,7 @@ const App = () => (
               <Route
                 path="/admin/avisos"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin/avisos">
                     <AdminAvisos />
                   </ProtectedRoute>
                 }
@@ -104,7 +104,7 @@ const App = () => (
               <Route
                 path="/admin/documentos"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin/documentos">
                     <AdminDocumentos />
                   </ProtectedRoute>
                 }
@@ -120,7 +120,7 @@ const App = () => (
               <Route
                 path="/admin/folgas-trabalhadas"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin/folgas-trabalhadas">
                     <AdminFolgasTrabalhadas />
                   </ProtectedRoute>
                 }
@@ -128,7 +128,7 @@ const App = () => (
               <Route
                 path="/admin/ferias"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin/ferias">
                     <AdminFerias />
                   </ProtectedRoute>
                 }
@@ -136,7 +136,7 @@ const App = () => (
               <Route
                 path="/admin/relatorios"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin/relatorios">
                     <AdminRelatorios />
                   </ProtectedRoute>
                 }
@@ -144,7 +144,7 @@ const App = () => (
               <Route
                 path="/admin/atividade"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireAdmin adminPage="/admin/atividade">
                     <AdminAtividade />
                   </ProtectedRoute>
                 }
