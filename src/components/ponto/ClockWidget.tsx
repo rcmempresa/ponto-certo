@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Clock, Play, Square } from 'lucide-react';
+import { Clock, Play, Square, History } from 'lucide-react';
+import { ManualPunchDialog } from '@/components/ponto/ManualPunchDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffectiveUser } from '@/contexts/ImpersonationContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { format, differenceInSeconds, startOfDay, endOfDay } from 'date-fns';
+import { format, differenceInSeconds, startOfDay, endOfDay, subDays } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { calculateWorkHours } from '@/lib/workHoursCalculator';
 
@@ -19,7 +20,8 @@ interface PontoRecord {
 }
 
 export function ClockWidget() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const [forgotOpen, setForgotOpen] = useState(false);
   const { effectiveUserId, isImpersonating } = useEffectiveUser();
   const { toast } = useToast();
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -209,8 +211,25 @@ export function ClockWidget() {
             </p>
             <p className="text-xs text-muted-foreground">Tempo trabalhado hoje</p>
           </div>
+
+          {user && !isImpersonating && (
+            <Button variant="outline" onClick={() => setForgotOpen(true)} className="gap-2">
+              <History className="h-4 w-4" />
+              Esqueci-me de picar
+            </Button>
+          )}
         </div>
       </CardContent>
+      {user && forgotOpen && (
+        <ManualPunchDialog
+          open={forgotOpen}
+          onOpenChange={setForgotOpen}
+          userId={user.id}
+          isAdmin={isAdmin}
+          selectedDate={format(subDays(new Date(), 1), 'yyyy-MM-dd')}
+          onSuccess={fetchTodayRecords}
+        />
+      )}
     </Card>
   );
 }
