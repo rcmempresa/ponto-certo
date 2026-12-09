@@ -2,10 +2,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { isTaskManager, canCompleteTask } from '../_shared/task-rules/permissions.ts';
+import { keptProcessed, canEditTask } from '../_shared/task-rules/index.ts';
 import { sendTaskEvent } from '../_shared/task-rules/email.ts';
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !Number.isNaN(Date.parse(v)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0,10) === v);
 const schema = z.discriminatedUnion('action',[
  z.object({action:z.literal('create'),titulo:z.string().trim().min(1).max(200),descricao:z.string().trim().max(2000).default(''),data_inicio:date,responsavel_id:z.string().uuid(),lembretes_dias:z.array(z.union([z.literal(2),z.literal(7),z.literal(15),z.literal(30)])).min(1).max(4)}),
+ z.object({action:z.literal('update'),id:z.string().uuid(),titulo:z.string().trim().min(1).max(200),descricao:z.string().trim().max(2000).default(''),data_inicio:date,responsavel_id:z.string().uuid(),lembretes_dias:z.array(z.union([z.literal(2),z.literal(7),z.literal(15),z.literal(30)])).min(1).max(4)}),
  z.object({action:z.literal('complete'),id:z.string().uuid()}),
  z.object({action:z.literal('delete'),id:z.string().uuid()}),
 ]);
@@ -25,7 +27,7 @@ Deno.serve(async req => {
  if(roleError) return reply({error:'Não foi possível confirmar permissões'},500);
  const {data:taskArea}=await client.from('user_area_permissions').select('id').eq('user_id',auth.user.id).eq('area','tarefas').maybeSingle();
  const manager=isTaskManager(auth.user.email, Boolean(role), Boolean(taskArea));
- const audit=async(acao:'criou'|'concluiu'|'eliminou',descricao:string,registoId:string)=>{
+ const audit=async(acao:'criou'|'editou'|'concluiu'|'eliminou',descricao:string,registoId:string)=>{
   try {
    await client.rpc('registar_atividade_admin',{p_acao:acao,p_entidade:'tarefas',p_descricao:descricao,p_registo_id:registoId,p_actor_id:auth.user.id});
   } catch { /* O histórico não pode impedir a ação principal. */ }
@@ -33,7 +35,7 @@ Deno.serve(async req => {
  const parsed=schema.safeParse(await req.json());
  if(!parsed.success) return reply({error:'Dados da tarefa inválidos'},400);
  const input=parsed.data;
- if(input.action!=='complete' && !manager) return reply({error:'Só o gerente pode criar ou eliminar tarefas'},403);
+ if(input.action!=='complete' && !manager) return reply({error:'Só o gerente pode criar, editar ou eliminar tarefas'},403);
  if(input.action==='create') {
  const {data:employee,error:employeeError}=await client.from('profiles').select('id,nome,email').eq('id',input.responsavel_id).single();
  if(employeeError || !employee) return reply({error:'Funcionário não encontrado'},400);
@@ -42,6 +44,19 @@ Deno.serve(async req => {
  const {data,error}=await client.from('tarefas').insert({...fields,lembretes_dias:[...new Set(fields.lembretes_dias)].sort((a,b)=>a-b),created_by:auth.user.id}).select('*').single();
  if(error) throw error;
  await audit('criou',`criou a tarefa "${data.titulo}" para ${employee.nome || employee.email}.`,data.id);
+ return reply({data});
+ }
+ if(input.action==='update') {
+ const {data:current,error:currentError}=await client.from('tarefas').select('concluida_em,lembretes_processados').eq('id',input.id).single();
+ if(currentError || !current) return reply({error:'Tarefa não encontrada'},404);
+ if(!canEditTask(manager,current.concluida_em)) return reply({error:'Tarefas concluídas não podem ser editadas'},400);
+ const {data:employee,error:employeeError}=await client.from('profiles').select('id,nome,email').eq('id',input.responsavel_id).single();
+ if(employeeError || !employee) return reply({error:'Funcionário não encontrado'},400);
+ const {action,id,...fields}=input;
+ const dias=[...new Set(fields.lembretes_dias)].sort((a,b)=>a-b);
+ const {data,error}=await client.from('tarefas').update({...fields,lembretes_dias:dias,lembretes_processados:keptProcessed(current.lembretes_processados,dias)}).eq('id',id).is('concluida_em',null).select('*').single();
+ if(error) throw error;
+ await audit('editou',`editou a tarefa "${data.titulo}" (responsável: ${employee.nome || employee.email}).`,data.id);
  return reply({data});
  }
  if(input.action==='delete') {
