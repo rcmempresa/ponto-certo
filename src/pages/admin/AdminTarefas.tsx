@@ -2,7 +2,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { isTaskManager } from '../../../supabase/functions/_shared/task-rules/permissions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useEffect, useState } from 'react';
-import { Plus, Check, Bell, Trash2, ClipboardCheck } from 'lucide-react';
+import { Plus, Check, Bell, Trash2, ClipboardCheck, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,7 @@ export default function AdminTarefas() {
  const [filter,setFilter] = useState('pendentes');
  const [search,setSearch] = useState('');
  const [deleting,setDeleting] = useState<string | null>(null);
+ const [editingTask,setEditingTask] = useState<Tables<'tarefas'> | null>(null);
  const load = async () => {
   setLoading(true);
   const {data,error} = await supabase.from('tarefas').select('*').order('created_at',{ascending:false});
@@ -41,7 +42,8 @@ export default function AdminTarefas() {
   if(error) toast.error('Não foi possível carregar as tarefas'); else setTasks(data ?? []);
   setLoading(false);
  };
- useEffect(() => { void load(); if(manager) void supabase.from('profiles').select('id,nome,email').neq('email','geral@nrtechsolucion.pt').order('nome').then(({data})=>setEmployees(data ?? [])); },[manager]);
+ useEffect(() => { void load(); if(manager) void supabase.from('profiles').select('id,nome,email').order('nome').then(({data})=>setEmployees(data ?? [])); },[manager]);
+ const openEdit = (task: Tables<'tarefas'>) => { setEditingTask(task); setAssignee(task.responsavel_id ?? ''); setTitulo(task.titulo); setDescricao(task.descricao ?? ''); setStart(task.data_inicio); setDays(task.lembretes_dias as number[]); setOpen(true); };
  const act = async (body: Record<string,unknown>) => {
   setBusy(true);
   try {
@@ -51,7 +53,7 @@ export default function AdminTarefas() {
     if(data.email==='pendente') toast.warning('Tarefa concluída; o email será tentado novamente na próxima verificação diária.');
     else if(data.email==='suprimido') toast.warning('Tarefa concluída; os destinatários não estão a receber emails da aplicação.');
     else toast.success('Tarefa concluída e avisos enviados');
-   } else toast.success(body.action==='create' ? 'Tarefa criada' : 'Tarefa eliminada');
+   } else toast.success(body.action==='create' ? 'Tarefa criada' : body.action==='update' ? 'Tarefa guardada' : 'Tarefa eliminada');
    setOpen(false); setDeleting(null); await load();
   } catch (error) { toast.error(error instanceof Error ? error.message : 'Ocorreu um erro'); }
   finally { setBusy(false); }
@@ -60,7 +62,7 @@ export default function AdminTarefas() {
  return <div className="space-y-6 pb-8 animate-fade-in">
   <header className="flex flex-wrap items-center justify-between gap-4">
    <div><h1 className="text-2xl font-semibold">Tarefas</h1><p className="text-muted-foreground text-sm mt-1">{tasks.filter(t=>!t.concluida_em).length} pendentes · {tasks.filter(t=>t.concluida_em).length} concluídas</p></div>
-   {manager && <Button onClick={()=>{setAssignee('');setTitulo('');setDescricao('');setStart(madeiraToday());setDays([2,7,15,30]);setOpen(true);}}><Plus className="h-4 w-4 mr-2"/>Nova tarefa</Button>}
+   {manager && <Button onClick={()=>{setEditingTask(null);setAssignee('');setTitulo('');setDescricao('');setStart(madeiraToday());setDays([2,7,15,30]);setOpen(true);}}><Plus className="h-4 w-4 mr-2"/>Nova tarefa</Button>}
   </header>
   <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
    <Tabs value={filter} onValueChange={setFilter}><TabsList><TabsTrigger value="pendentes">Pendentes</TabsTrigger><TabsTrigger value="concluidas">Concluídas</TabsTrigger><TabsTrigger value="todas">Todas</TabsTrigger></TabsList></Tabs>
@@ -78,20 +80,21 @@ export default function AdminTarefas() {
     </div>
     <div className="flex gap-2 shrink-0">
      {!task.concluida_em && <Button variant="outline" size="sm" disabled={busy} onClick={()=>act({action:'complete',id:task.id})}><Check className="h-4 w-4 mr-2"/>Concluir</Button>}
+     {manager && !task.concluida_em && <Button variant="outline" size="sm" disabled={busy} onClick={()=>openEdit(task)}><Pencil className="h-4 w-4 mr-2"/>Editar</Button>}
      {manager && task.concluida_em && task.conclusao_email_estado==='pendente' && <Button size="sm" variant="outline" disabled={busy} onClick={()=>act({action:'complete',id:task.id})}><Bell className="h-4 w-4 mr-2"/>Reenviar aviso</Button>}
      {manager && <Button variant="ghost" size="icon" title="Eliminar tarefa" aria-label={`Eliminar ${task.titulo}`} disabled={busy} onClick={()=>setDeleting(task.id)}><Trash2 className="h-4 w-4 text-muted-foreground"/></Button>}
     </div>
    </article>)}
   </div>
-  <Dialog open={manager && open} onOpenChange={value=>{if(!busy)setOpen(value);}}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Nova tarefa</DialogTitle></DialogHeader>
-   <form onSubmit={e=>{e.preventDefault();void act({action:'create',titulo,descricao,data_inicio:start,responsavel_id:assignee,lembretes_dias:days});}} className="space-y-4">
+  <Dialog open={manager && open} onOpenChange={value=>{if(!busy){setOpen(value);if(!value)setEditingTask(null);}}}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>{editingTask ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle></DialogHeader>
+   <form onSubmit={e=>{e.preventDefault();if(editingTask){void act({action:'update',id:editingTask.id,titulo,descricao,data_inicio:start,responsavel_id:assignee,lembretes_dias:days});}else{void act({action:'create',titulo,descricao,data_inicio:start,responsavel_id:assignee,lembretes_dias:days});}}} className="space-y-4">
     <div className="space-y-2"><Label htmlFor="task-title">Tarefa</Label><Input id="task-title" value={titulo} onChange={e=>setTitulo(e.target.value)} maxLength={200} required placeholder="Envio de material para Metrobeiras pela Logislink"/></div>
-    <div className="space-y-2"><Label htmlFor="task-assignee">Funcionário responsável</Label><Select value={assignee} onValueChange={setAssignee}><SelectTrigger id="task-assignee"><SelectValue placeholder="Selecionar funcionário"/></SelectTrigger><SelectContent>{employees.map(e=><SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}</SelectContent></Select></div>
+    <div className="space-y-2"><Label htmlFor="task-assignee">Funcionário responsável</Label><Select value={assignee} onValueChange={setAssignee}><SelectTrigger id="task-assignee"><SelectValue placeholder="Selecionar funcionário"/></SelectTrigger><SelectContent>{employees.map(e=><SelectItem key={e.id} value={e.id}>{e.nome}{e.id===user?.id?' (eu)':''}</SelectItem>)}</SelectContent></Select></div>
     <div className="space-y-2"><Label htmlFor="task-description">Detalhes</Label><Textarea id="task-description" value={descricao} onChange={e=>setDescricao(e.target.value)} maxLength={2000}/></div>
     <div className="space-y-2"><Label htmlFor="task-start">Data de início</Label><Input id="task-start" type="date" value={start} onChange={e=>setStart(e.target.value)} required/></div>
     <fieldset className="space-y-3"><legend className="text-sm font-medium mb-2">Lembrar por email após o início</legend><div className="grid grid-cols-2 gap-3">{REMINDER_DAYS.map(d=><label key={d} className="flex items-center gap-2 text-sm"><Checkbox checked={days.includes(d)} onCheckedChange={checked=>setDays(prev=>checked?[...prev,d].sort((a,b)=>a-b):prev.filter(v=>v!==d))}/>{d} dias</label>)}</div></fieldset>
     <p className="text-xs text-muted-foreground">Emails: gerente e funcionário responsável</p>
-    <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Cancelar</Button><Button type="submit" disabled={busy || !titulo.trim() || !days.length || !assignee}>{busy ? 'A guardar…' : 'Criar tarefa'}</Button></DialogFooter>
+    <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Cancelar</Button><Button type="submit" disabled={busy || !titulo.trim() || !days.length || !assignee}>{busy ? 'A guardar…' : editingTask ? 'Guardar alterações' : 'Criar tarefa'}</Button></DialogFooter>
    </form>
   </DialogContent></Dialog>
   <AlertDialog open={Boolean(deleting)} onOpenChange={v=>{if(!v && !busy)setDeleting(null);}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Eliminar tarefa?</AlertDialogTitle><AlertDialogDescription>Esta ação remove a tarefa e cancela os seus lembretes.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e=>{e.preventDefault();if(deleting)void act({action:'delete',id:deleting});}}>Eliminar</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>

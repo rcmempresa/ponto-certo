@@ -1,13 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
-import { isTaskManager, canCompleteTask } from '../_shared/task-rules/permissions.ts';
-import { keptProcessed, canEditTask } from '../_shared/task-rules/index.ts';
+import { isTaskManager, canCompleteTask, canEditTask } from '../_shared/task-rules/permissions.ts';
+import { keptProcessed } from '../_shared/task-rules/index.ts';
 import { sendTaskEvent } from '../_shared/task-rules/email.ts';
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !Number.isNaN(Date.parse(v)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0,10) === v);
+const remDays = z.array(z.union([z.literal(2),z.literal(7),z.literal(15),z.literal(30)])).min(1).max(4);
 const schema = z.discriminatedUnion('action',[
- z.object({action:z.literal('create'),titulo:z.string().trim().min(1).max(200),descricao:z.string().trim().max(2000).default(''),data_inicio:date,responsavel_id:z.string().uuid(),lembretes_dias:z.array(z.union([z.literal(2),z.literal(7),z.literal(15),z.literal(30)])).min(1).max(4)}),
- z.object({action:z.literal('update'),id:z.string().uuid(),titulo:z.string().trim().min(1).max(200),descricao:z.string().trim().max(2000).default(''),data_inicio:date,responsavel_id:z.string().uuid(),lembretes_dias:z.array(z.union([z.literal(2),z.literal(7),z.literal(15),z.literal(30)])).min(1).max(4)}),
+ z.object({action:z.literal('create'),titulo:z.string().trim().min(1).max(200),descricao:z.string().trim().max(2000).default(''),data_inicio:date,responsavel_id:z.string().uuid(),lembretes_dias:remDays}),
+ z.object({action:z.literal('update'),id:z.string().uuid(),titulo:z.string().trim().min(1).max(200).optional(),descricao:z.string().trim().max(2000).optional(),data_inicio:date.optional(),responsavel_id:z.string().uuid().optional(),lembretes_dias:remDays.optional()}),
  z.object({action:z.literal('complete'),id:z.string().uuid()}),
  z.object({action:z.literal('delete'),id:z.string().uuid()}),
 ]);
@@ -39,7 +40,6 @@ Deno.serve(async req => {
  if(input.action==='create') {
  const {data:employee,error:employeeError}=await client.from('profiles').select('id,nome,email').eq('id',input.responsavel_id).single();
  if(employeeError || !employee) return reply({error:'Funcionário não encontrado'},400);
- if(employee.email.toLowerCase()==='geral@nrtechsolucion.pt') return reply({error:'Escolha um funcionário responsável'},400);
  const {action,...fields}=input;
  const {data,error}=await client.from('tarefas').insert({...fields,lembretes_dias:[...new Set(fields.lembretes_dias)].sort((a,b)=>a-b),created_by:auth.user.id}).select('*').single();
  if(error) throw error;
@@ -47,16 +47,23 @@ Deno.serve(async req => {
  return reply({data});
  }
  if(input.action==='update') {
- const {data:current,error:currentError}=await client.from('tarefas').select('concluida_em,lembretes_processados').eq('id',input.id).single();
+ const {data:current,error:currentError}=await client.from('tarefas').select('*').eq('id',input.id).single();
  if(currentError || !current) return reply({error:'Tarefa não encontrada'},404);
- if(!canEditTask(manager,current.concluida_em)) return reply({error:'Tarefas concluídas não podem ser editadas'},400);
- const {data:employee,error:employeeError}=await client.from('profiles').select('id,nome,email').eq('id',input.responsavel_id).single();
- if(employeeError || !employee) return reply({error:'Funcionário não encontrado'},400);
- const {action,id,...fields}=input;
- const dias=[...new Set(fields.lembretes_dias)].sort((a,b)=>a-b);
- const {data,error}=await client.from('tarefas').update({...fields,lembretes_dias:dias,lembretes_processados:keptProcessed(current.lembretes_processados,dias)}).eq('id',id).is('concluida_em',null).select('*').single();
+ if(!canEditTask(current)) return reply({error:'Tarefas concluídas não podem ser editadas'},400);
+ if(input.responsavel_id) {
+  const {data:emp,error:empErr}=await client.from('profiles').select('id,nome,email').eq('id',input.responsavel_id).single();
+  if(empErr || !emp) return reply({error:'Funcionário não encontrado'},400);
+ }
+ const newDias=input.lembretes_dias ? [...new Set(input.lembretes_dias)].sort((a,b)=>a-b) : current.lembretes_dias;
+ const updates:Record<string,unknown>={};
+ if(input.titulo!==undefined) updates.titulo=input.titulo;
+ if(input.descricao!==undefined) updates.descricao=input.descricao;
+ if(input.data_inicio!==undefined) updates.data_inicio=input.data_inicio;
+ if(input.responsavel_id!==undefined) updates.responsavel_id=input.responsavel_id;
+ if(input.lembretes_dias!==undefined){updates.lembretes_dias=newDias;updates.lembretes_processados=keptProcessed(current.lembretes_processados,newDias);}
+ const {data,error}=await client.from('tarefas').update(updates).eq('id',input.id).is('concluida_em',null).select('*').single();
  if(error) throw error;
- await audit('editou',`editou a tarefa "${data.titulo}" (responsável: ${employee.nome || employee.email}).`,data.id);
+ await audit('editou',`editou a tarefa "${data.titulo}".`,data.id);
  return reply({data});
  }
  if(input.action==='delete') {
