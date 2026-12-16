@@ -34,7 +34,7 @@ import {
 import { pt } from 'date-fns/locale';
 import { isHoliday, getHolidayName } from '@/lib/holidays';
 import { ManualPunchDialog } from '@/components/ponto/ManualPunchDialog';
-import { blockedDayReason, type BlockedDayReason } from '@/lib/pontoRules';
+import { blockedDayReason, isHalfVacationDate, type BlockedDayReason } from '@/lib/pontoRules';
 import { fetchApprovedLeave } from '@/lib/approvedLeave';
 import { calculateWorkHours, hasIncompleteEntry } from '@/lib/workHoursCalculator';
 
@@ -57,6 +57,7 @@ interface DayStatus {
   hasPendingPonto: boolean;
   hasIncompleteEntry: boolean;
   leave: BlockedDayReason;
+  halfVacation: boolean;
 }
 
 interface AttendanceCalendarProps {
@@ -126,12 +127,14 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
         (f: any) => f.data === format(day, 'yyyy-MM-dd')
       );
 
-      const leaveReason = blockedDayReason(format(day, 'yyyy-MM-dd'), leave.ferias, leave.baixas);
+      const dateStr = format(day, 'yyyy-MM-dd');
+      const leaveReason = blockedDayReason(dateStr, leave.ferias, leave.baixas);
+      const halfVacation = isHalfVacationDate(dateStr, leave.ferias);
       const hasApprovedRecords = approvedRecords.length > 0;
       const isComplete = hoursWorked >= MINIMUM_HOURS;
-      
+
       // Day is incomplete if:
-      // - Not weekend/holiday/future/today
+      // - Not weekend/holiday/future/today/half-vacation
       // - Either has incomplete entry (no exit) OR hours < 8
       // - No pending ponto
       const isIncomplete =
@@ -139,6 +142,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
         !isHolidayDay &&
         !isFutureDay &&
         !isTodayDay &&
+        !halfVacation &&
         !isComplete &&
         !hasPendingPonto &&
         (hasApprovedRecords || (!hasApprovedRecords && isBefore(day, today)));
@@ -156,10 +160,11 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
         isWeekend: isWeekendDay,
         isFuture: isFutureDay,
         isToday: isTodayDay,
-        hasNoRecords: !leaveReason && !hasApprovedRecords && !hasPendingPonto && !isWeekendDay && !isHolidayDay && !isFutureDay && !isTodayDay,
+        hasNoRecords: !leaveReason && !halfVacation && !hasApprovedRecords && !hasPendingPonto && !isWeekendDay && !isHolidayDay && !isFutureDay && !isTodayDay,
         hasPendingPonto,
         hasIncompleteEntry: incompleteEntry && !isTodayDay, // Only flag past days with incomplete entries
         leave: leaveReason,
+        halfVacation,
       };
     });
 
@@ -171,6 +176,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
     if (status.isWeekend || status.isHoliday) return 'bg-muted/50 text-muted-foreground';
     if (status.leave === 'ferias') return 'bg-primary/10 text-primary border-primary/30';
     if (status.leave === 'baixa') return 'bg-warning/15 text-warning-foreground border-warning/40';
+    if (status.halfVacation) return 'bg-primary/5 text-primary/80 border-primary/20';
     if (status.isFuture) return 'bg-transparent text-muted-foreground/50';
     if (status.hasPendingPonto) return 'bg-primary/20 text-primary border-primary/50';
     if (status.hasFalta) {
@@ -201,6 +207,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
     if (status.isWeekend) return 'Fim de semana';
     if (status.leave === 'ferias') return 'Férias aprovadas';
     if (status.leave === 'baixa') return 'Baixa médica aprovada';
+    if (status.halfVacation) return 'Meio dia de férias aprovado';
     if (status.isFuture) return 'Dia futuro';
     if (status.hasPendingPonto) return 'Registo de horas pendente de aprovação';
     if (status.hasFalta) {
@@ -268,7 +275,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
               {calendarDays.map((day) => {
                 const status = dayStatuses.find((s) => isSameDay(s.date, day));
                 const isCurrentMonth = isSameMonth(day, currentMonth);
-                const showOptions = status && (status.isIncomplete || status.hasNoRecords) && !status.hasFalta;
+                const showOptions = status && (status.isIncomplete || status.hasNoRecords || status.halfVacation) && !status.hasFalta && !status.leave;
 
                 if (!isCurrentMonth) {
                   return <div key={day.toISOString()} className="aspect-square p-1 text-center text-xs text-muted-foreground/30">{format(day, 'd')}</div>;
@@ -321,6 +328,7 @@ export function AttendanceCalendar({ onJustifyDay }: AttendanceCalendarProps) {
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-warning/20 border border-warning/50" /><span>Falta pendente</span></div>
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-muted/50" /><span>Feriado/Fim-de-semana</span></div>
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary/10 border border-primary/30" /><span>Férias</span></div>
+              <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary/5 border border-primary/20" /><span>Meio dia de férias</span></div>
               <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-warning/15 border border-warning/40" /><span>Baixa médica</span></div>
             </div>
           </>

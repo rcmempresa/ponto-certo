@@ -50,7 +50,7 @@ import {
 } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { isHoliday } from '@/lib/holidays';
-import { blockedDayReason, type BlockedDayReason } from '@/lib/pontoRules';
+import { blockedDayReason, isHalfVacationDate, type BlockedDayReason } from '@/lib/pontoRules';
 import { fetchApprovedLeave } from '@/lib/approvedLeave';
 import { calculateWorkHours } from '@/lib/workHoursCalculator';
 
@@ -83,6 +83,7 @@ interface DaySummary {
   isWeekend: boolean;
   isHoliday: boolean;
   leave: BlockedDayReason;
+  halfVacation: boolean;
 }
 
 // Separate component for delete button to avoid portal issues with AlertDialog in loops
@@ -265,13 +266,15 @@ export default function AdminPonto() {
       // Use centralized calculation - past days without exit get 0 hours
       const hoursWorked = calculateWorkHours(dayRecords, isToday, false);
 
+      const dateStr = format(day, 'yyyy-MM-dd');
       return {
         date: day,
         hoursWorked,
         entries: dayRecords,
         isWeekend: isWeekend(day),
         isHoliday: isHoliday(day),
-        leave: blockedDayReason(format(day, 'yyyy-MM-dd'), leave.ferias, leave.baixas),
+        leave: blockedDayReason(dateStr, leave.ferias, leave.baixas),
+        halfVacation: isHalfVacationDate(dateStr, leave.ferias),
       };
     });
 
@@ -577,6 +580,9 @@ export default function AdminPonto() {
                             )}
                             {day.leave === 'baixa' && (
                               <Badge variant="outline" className="text-xs bg-warning/15 text-warning-foreground border-warning/40">Baixa</Badge>
+                            )}
+                            {day.halfVacation && (
+                              <Badge variant="outline" className="text-xs bg-primary/5 text-primary/80 border-primary/20">Meio dia de férias</Badge>
                             )}
                           </div>
                         </TableCell>

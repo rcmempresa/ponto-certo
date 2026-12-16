@@ -116,7 +116,7 @@ export function ClockWidget() {
     if (error) {
       toast({
         title: 'Erro',
-        description: 'Não foi possível registar o ponto.',
+        description: error.code === '22023' ? error.message : 'Não foi possível registar o ponto.',
         variant: 'destructive',
       });
     } else {
