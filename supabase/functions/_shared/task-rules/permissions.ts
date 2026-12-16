@@ -1,3 +1,4 @@
+export const MANAGER_EMAIL = 'geral@nrtechsolucion.pt';
 /** Qualquer admin pode gerir tarefas (Nuno, Sabrina, ou quem tiver área delegada). */
 export function isTaskManager(email: string | undefined, admin: boolean, tasksArea = false): boolean {
   return tasksArea || admin;

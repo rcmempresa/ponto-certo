@@ -18,5 +18,3 @@ export function dueReminder(start: string, selected: number[], processed: number
 export function keptProcessed(processed: number[], newDays: number[]): number[] {
   return processed.filter(day => newDays.includes(day));
 }
-/** Completed tasks are a record and cannot be edited. */
-export const canEditTask = (manager: boolean, concluidaEm: string | null) => manager && !concluidaEm;

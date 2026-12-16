@@ -127,6 +127,13 @@
       "when": 1796137741136,
       "tag": "0017_delegated_area_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797413851773,
+      "tag": "0018_allow_task_edit_activity",
+      "breakpoints": true
     }
   ]
 }

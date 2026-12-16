@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.registar_atividade_admin(text,text,text,text,jsonb,uuid)'::regprocedure) INTO definition; definition := replace(definition, '''criou'', ''concluiu'', ''eliminou'', ''exportou'', ''visualizou''', '''criou'', ''editou'', ''concluiu'', ''eliminou'', ''exportou'', ''visualizou'''); EXECUTE definition; END $$;
