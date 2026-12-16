@@ -26,7 +26,7 @@
 - [ ] Confirmar envio dos emails de lembrete e conclusão: bloqueado por domínio remetente não verificado (NS ausentes); corrigir configuração em Mais → Emails.
 
 # Tarefas atribuídas
-- [ ] Verificar Nuno como responsável, edição de tarefas pendentes, permissões e histórico; manter a edição pelo assistente digital fora desta alteração opcional.
+- [x] Verificar Nuno como responsável, edição de tarefas pendentes, permissões e histórico; criação/edição/eliminação no ecrã, 403 para funcionário e 19 testes confirmados. Edição pelo assistente digital não incluída (opcional no plano).
 - [x] Restringir criação ao gerente e consulta/conclusão ao responsável; criação recusada com 403 para funcionário.
 - [x] Acrescentar seleção de responsável e acesso dos funcionários; criação pelo gerente e conclusão/persistência pelo Rodrigo Teste verificadas.
 - [x] Preparar avisos separados e idempotentes para gerente e responsável; 12 testes aprovados.
