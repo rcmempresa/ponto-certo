@@ -90,3 +90,16 @@ describe('isHalfVacationDate', () => {
     expect(isHalfVacationDate('2026-12-17', ferias)).toBe(false);
   });
 });
+
+ it('full vacation coverage cannot be hidden by an overlapping half day', () => {
+   const periods = [
+     { data_inicio: '2026-12-16', data_fim: '2026-12-16', tipo_inicio: 'tarde' as const },
+     { data_inicio: '2026-12-16', data_fim: '2026-12-18' },
+   ];
+   expect(blockedDayReason('2026-12-16', periods, [])).toBe('ferias');
+   expect(isHalfVacationDate('2026-12-16', periods)).toBe(false);
+ });
+ it('medical leave still blocks a half vacation day', () => {
+   const period = { data_inicio: '2026-12-16', data_fim: '2026-12-16', tipo_inicio: 'tarde' as const };
+   expect(blockedDayReason('2026-12-16', [period], [period])).toBe('baixa');
+ });

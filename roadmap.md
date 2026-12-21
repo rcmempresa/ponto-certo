@@ -31,3 +31,7 @@
 - [x] Acrescentar seleção de responsável e acesso dos funcionários; criação pelo gerente e conclusão/persistência pelo Rodrigo Teste verificadas.
 - [x] Preparar avisos separados e idempotentes para gerente e responsável; 12 testes aprovados.
 - [ ] Confirmar entrega para ambos: domínio remetente continua sem verificação.
+
+# Ponto em meios dias de férias
+- [ ] Confirmar picagens permitidas em meio dia e bloqueadas em dia inteiro, mantendo as regras antifraude.
+- [ ] Verificar mensagens e calendário no ecrã e correr testes.

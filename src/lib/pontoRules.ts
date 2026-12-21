@@ -36,16 +36,15 @@ export function isHalfVacationDay(date: string, period: LeavePeriod): boolean {
 
 /** Returns true when date falls inside a ferias period that is a half-vacation day for that date. */
 export function isHalfVacationDate(date: string, ferias: LeavePeriod[]): boolean {
-  const period = ferias.find((p) => date >= p.data_inicio && date <= p.data_fim);
-  return !!period && isHalfVacationDay(date, period);
+  const periods = ferias.filter((p) => date >= p.data_inicio && date <= p.data_fim);
+  return periods.length > 0 && periods.every((p) => isHalfVacationDay(date, p));
 }
 
 /** A day is locked for punches when it falls inside a full vacation or sick-leave period (inclusive).
  *  Half-vacation days within ferias are NOT blocked (return null). */
 export function blockedDayReason(date: string, ferias: LeavePeriod[], baixas: LeavePeriod[]): BlockedDayReason {
   const inside = (p: LeavePeriod) => date >= p.data_inicio && date <= p.data_fim;
-  const feriasPeriod = ferias.find(inside);
-  if (feriasPeriod && !isHalfVacationDay(date, feriasPeriod)) return 'ferias';
+  if (ferias.some((p) => inside(p) && !isHalfVacationDay(date, p))) return 'ferias';
   if (baixas.some(inside)) return 'baixa';
   return null;
 }

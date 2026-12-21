@@ -134,6 +134,13 @@
       "when": 1797413851773,
       "tag": "0018_allow_task_edit_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797850793697,
+      "tag": "0019_preserve_punch_rules_on_half_vacations",
+      "breakpoints": true
     }
   ]
 }
