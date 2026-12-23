@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check, X, Loader2, Calendar, FileText, Clock, AlertCircle, CheckCircle2, Timer, Pencil, Trash2, CalendarCheck } from 'lucide-react';
+import { Check, X, Loader2, Calendar, FileText, Clock, AlertCircle, CheckCircle2, Timer, Pencil, Trash2, CalendarCheck, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -376,14 +376,72 @@ export default function AdminAprovacoes() {
   // Delete handlers
   const handleDeleteFerias = async (id: string) => {
     setDeletingId(id);
+    const record = ferias.find(f => f.id === id);
     const { error } = await supabase.from('ferias').delete().eq('id', id);
     if (error) {
       toast({ title: 'Erro', description: 'Não foi possível eliminar.', variant: 'destructive' });
     } else {
+      // Se estava aprovado, devolver os dias ao saldo do colaborador
+      if (record?.status === 'aprovado') {
+        const days = countBusinessDays(
+          new Date(record.data_inicio),
+          new Date(record.data_fim),
+          record.tipo_inicio,
+          record.tipo_fim
+        );
+        const { data: profileData } = await supabase
+          .from('profiles').select('saldo_ferias').eq('id', record.user_id).single();
+        if (profileData && days > 0) {
+          await supabase
+            .from('profiles')
+            .update({ saldo_ferias: (profileData.saldo_ferias ?? 22) + days })
+            .eq('id', record.user_id);
+        }
+      }
       toast({ title: 'Eliminado', description: 'O pedido de férias foi eliminado.' });
       fetchRequests();
     }
     setDeletingId(null);
+  };
+
+  // Fix 3 — cancelar aprovação de férias já aprovadas (muda para rejeitado + devolve saldo)
+  const handleCancelApprovedFerias = async (id: string) => {
+    setProcessingId(id);
+    const record = ferias.find(f => f.id === id);
+    if (!record) { setProcessingId(null); return; }
+
+    const { error } = await supabase
+      .from('ferias').update({ status: 'rejeitado' }).eq('id', id);
+
+    if (error) {
+      toast({ title: 'Erro', description: 'Não foi possível cancelar as férias.', variant: 'destructive' });
+      setProcessingId(null);
+      return;
+    }
+
+    // Devolver os dias ao saldo
+    const days = countBusinessDays(
+      new Date(record.data_inicio),
+      new Date(record.data_fim),
+      record.tipo_inicio,
+      record.tipo_fim
+    );
+    const { data: profileData } = await supabase
+      .from('profiles').select('saldo_ferias').eq('id', record.user_id).single();
+    if (profileData && days > 0) {
+      await supabase
+        .from('profiles')
+        .update({ saldo_ferias: (profileData.saldo_ferias ?? 22) + days })
+        .eq('id', record.user_id);
+    }
+
+    notifyDecision('ferias', id);
+    toast({
+      title: 'Aprovação cancelada',
+      description: `${formatDays(days)} devolvidos ao saldo do colaborador.`,
+    });
+    fetchRequests();
+    setProcessingId(null);
   };
 
   const handleDeleteFalta = async (id: string) => {
@@ -797,6 +855,40 @@ export default function AdminAprovacoes() {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
+                          {item.status === 'aprovado' && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="outline"
+                                  className="h-10 w-10 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 hover:border-destructive/30 transition-all ml-2"
+                                  disabled={processingId === item.id}
+                                  title="Cancelar aprovação e devolver dias ao saldo"
+                                >
+                                  {processingId === item.id
+                                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                                    : <XCircle className="h-4 w-4" />}
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Cancelar aprovação de férias?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    As férias de <strong>{item.profile?.nome}</strong> ({formatDays(countBusinessDays(new Date(item.data_inicio), new Date(item.data_fim), item.tipo_inicio, item.tipo_fim))}) passarão a rejeitadas e os dias serão devolvidos ao saldo do colaborador.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Manter aprovação</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleCancelApprovedFerias(item.id)}
+                                    className="bg-destructive hover:bg-destructive/90"
+                                  >
+                                    Cancelar aprovação
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
                           {item.status === 'pendente' && (
                             <div className="flex gap-2 ml-2">
                               <Button

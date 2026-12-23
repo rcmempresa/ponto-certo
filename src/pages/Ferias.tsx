@@ -152,6 +152,24 @@ export default function Ferias() {
     if (error) {
       toast({ title: 'Erro', description: 'Não foi possível eliminar o pedido.', variant: 'destructive' });
     } else {
+      // Se estava aprovado, devolver os dias ao saldo
+      if (item.status === 'aprovado' && user) {
+        const days = countBusinessDays(
+          new Date(item.data_inicio),
+          new Date(item.data_fim),
+          item.tipo_inicio,
+          item.tipo_fim
+        );
+        const { data: profileData } = await supabase
+          .from('profiles').select('saldo_ferias').eq('id', user.id).single();
+        if (profileData && days > 0) {
+          await supabase
+            .from('profiles')
+            .update({ saldo_ferias: (profileData.saldo_ferias ?? 22) + days })
+            .eq('id', user.id);
+          refreshProfile();
+        }
+      }
       toast({ title: 'Pedido eliminado', description: 'O pedido de férias foi removido.' });
       fetchFerias();
       setCalendarKey((p) => p + 1);
